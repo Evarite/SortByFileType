@@ -1,36 +1,66 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
-    <!-- Unique identifier of the plugin. It should be FQN. It cannot be changed between the plugin versions. -->
     <id>com.plugin.sort.SortByFileType</id>
+    <name>Sort by File Type</name>
+    <vendor>SortByFileType</vendor>
 
-    <!-- Public plugin name should be written in Title Case.
-     Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
-    <name>SortByFileType</name>
-
-    <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://www.yourcompany.com">YourCompany</vendor>
-
-    <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
-         Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
     <description><![CDATA[
-        Enter short description for your plugin here.<br>
-        <em>most HTML tags may be used</em>
-        ]]></description>
+        Adds a customizable <b>Sort by File Type</b> option to JetBrains Rider's Explorer views
+        (Unity, Solution, and Files).<br><br>
+        <ul>
+            <li>Configure the exact visual order of C# file types (Attributes, Interfaces, Abstract Classes,
+                Static Classes, Classes, Records, Structs, Enums, Delegates), custom <b>Name Keyword</b> rules
+                (e.g. Manager, Controller, Handler), and custom file extensions via a drag-and-drop GUI window.</li>
+            <li>Toggle <b>Sort by File Type</b> directly from the Explorer's <b>Sort By</b> menu. It acts as
+                the primary grouping key while Rider's active sort (Name or Modification Time) sorts files within
+                each group.</li>
+            <li>Respects Rider's <b>Folders Always on Top</b> setting and Unity/Solution special nodes.</li>
+        </ul>
+    ]]></description>
 
-    <!-- Product and plugin compatibility requirements.
-         Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
     <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.rider</depends>
 
-    <resource-bundle>messages.MyMessageBundle</resource-bundle>
-
-    <!-- Extensions defined by the plugin.
-         Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
     <extensions defaultExtensionNs="com.intellij">
-        <!-- If the plugin is published on JetBrains Marketplace, errors reported by users are available on the plugin page.
-             See https://plugins.jetbrains.com/docs/marketplace/error-handler.html#developers-side for details. -->
-        <errorHandler implementation="com.intellij.diagnostic.JetBrainsMarketplaceErrorReportSubmitter"/>
-        <toolWindow id="MyToolWindow" factoryClass="com.plugin.sort.MyToolWindowFactory"
-                    icon="AllIcons.Toolwindows.ToolWindowPalette"/>
+        <solutionExplorerCustomization
+                implementation="com.plugin.sort.sorting.FileTypeExplorerCustomization"/>
+
+        <postStartupActivity
+                implementation="com.plugin.sort.sorting.SortByFileTypeStartupActivity"/>
+
+        <applicationConfigurable
+                parentId="tools"
+                instance="com.plugin.sort.ui.SortByFileTypeConfigurable"
+                id="com.plugin.sort.SortByFileTypeConfigurable"
+                displayName="Sort by File Type"/>
     </extensions>
 
+    <applicationListeners>
+        <listener
+                class="com.plugin.sort.sorting.CSharpFileChangeListener"
+                topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
+    </applicationListeners>
+
+    <actions>
+        <action id="SortByFileType.Toggle"
+                class="com.plugin.sort.actions.SortByFileTypeToggleAction"
+                text="Sort by File Type"
+                description="Group Explorer files by your configured File Type / Keyword order first, then apply Rider's active sort within each group"
+                icon="AllIcons.ObjectBrowser.SortByType">
+            <add-to-group group-id="ProjectView.ToolWindow.Sort.Actions"
+                          anchor="before"
+                          relative-to-action="ProjectView.FoldersAlwaysOnTop"/>
+        </action>
+
+        <action id="SortByFileType.Configure"
+                class="com.plugin.sort.actions.ConfigureSortByFileTypeAction"
+                text="Configure Sort by File Type..."
+                description="Open the visual window to configure the Sort by File Type order"
+                icon="AllIcons.General.Settings">
+            <add-to-group group-id="ProjectView.ToolWindow.Sort.Actions"
+                          anchor="last"/>
+            <add-to-group group-id="ToolsMenu"
+                          anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>
